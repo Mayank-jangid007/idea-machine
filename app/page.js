@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 const TYPES = ['Song', 'Short Film', 'YouTube Video'];
 const LANGUAGES = ['English', 'Hinglish', 'Hindi'];
@@ -99,6 +99,10 @@ export default function Home() {
   const [activeHistory, setActiveHistory] = useState(-1);
   const [copiedKey, setCopied] = useState(null);
   const [stamp, setStamp] = useState(0);
+  const [hoverIdx, setHoverIdx] = useState(null);
+  const [tapIdx, setTapIdx] = useState(null);
+  const [cursor, setCursor] = useState({ x: 0, y: 0, w: 0 });
+  const listRef = useRef(null);
 
   async function generate(override) {
     const input = override || { topic, type, language, vibe };
@@ -114,6 +118,8 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Something went wrong.');
       setResult(data);
+      setHoverIdx(null);
+      setTapIdx(null);
       setStamp((s) => s + 1);
       setHistory((prev) => {
         const entry = { input, result: data };
@@ -136,6 +142,8 @@ export default function Home() {
     setLanguage(entry.input.language);
     setVibe(entry.input.vibe);
     setResult(entry.result);
+    setHoverIdx(null);
+    setTapIdx(null);
     setError('');
     setActiveHistory(index);
     setStamp((s) => s + 1);
@@ -274,39 +282,77 @@ export default function Home() {
               </p>
             )}
 
-            <ol className="mt-2">
-              {result.titles.map((t, i) => (
-                <li
-                  key={i}
-                  className="rise-in flex items-start gap-4 border-b border-ink/60 py-4 sm:gap-6 sm:py-5"
-                  style={{ animationDelay: `${i * 70}ms` }}
-                >
-                  <span className="w-12 shrink-0 font-display text-5xl leading-[0.85] text-poster sm:w-[4.5rem] sm:text-6xl">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-lg font-bold leading-tight sm:text-2xl">{t.text}</p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink/55 sm:text-[13px]">
-                      {tagsForRow(result.hashtags, i, result.titles.length)
-                        .map((h) => `#${h}`)
-                        .join(' ')}
-                    </p>
-                    <div className="mt-2.5">
-                      <CopyButton text={t.text} copiedKey={copiedKey} setCopied={setCopied} />
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink/50">
+              Hover a title to see its poster — tap a title on mobile
+            </p>
+
+            <div
+              ref={listRef}
+              className="relative"
+              onMouseMove={(e) => {
+                const rect = listRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                setCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width });
+              }}
+              onMouseLeave={() => setHoverIdx(null)}
+            >
+              <ol className="mt-2">
+                {result.titles.map((t, i) => (
+                  <li
+                    key={i}
+                    onMouseEnter={() => setHoverIdx(i)}
+                    className="rise-in flex flex-wrap items-start gap-4 border-b border-ink/60 py-4 sm:gap-6 sm:py-5"
+                    style={{ animationDelay: `${i * 70}ms` }}
+                  >
+                    <span className="w-12 shrink-0 font-display text-5xl leading-[0.85] text-poster sm:w-[4.5rem] sm:text-6xl">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className="cursor-pointer text-lg font-bold leading-tight sm:text-2xl"
+                        onClick={() => setTapIdx(tapIdx === i ? null : i)}
+                      >
+                        {t.text}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink/55 sm:text-[13px]">
+                        {tagsForRow(result.hashtags, i, result.titles.length)
+                          .map((h) => `#${h}`)
+                          .join(' ')}
+                      </p>
+                      <div className="mt-2.5">
+                        <CopyButton text={t.text} copiedKey={copiedKey} setCopied={setCopied} />
+                      </div>
                     </div>
-                  </div>
-                  {t.image && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={t.image}
-                      alt=""
-                      loading="lazy"
-                      className="h-[76px] w-[57px] shrink-0 object-cover sm:h-[112px] sm:w-[84px]"
-                    />
-                  )}
-                </li>
-              ))}
-            </ol>
+                    {tapIdx === i && t.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={t.image}
+                        alt=""
+                        loading="lazy"
+                        className="mt-3 h-48 w-full basis-full object-cover md:hidden"
+                      />
+                    )}
+                  </li>
+                ))}
+              </ol>
+
+              {hoverIdx !== null && result.titles[hoverIdx]?.image && (
+                <div
+                  className="animate-[fade-in_0.18s_ease-out_both] pointer-events-none absolute z-20 hidden md:block"
+                  style={{
+                    left: Math.min(cursor.x + 28, Math.max(cursor.w - 208, 0)),
+                    top: Math.max(cursor.y - 110, 0),
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={result.titles[hoverIdx].image}
+                    alt=""
+                    className="h-[240px] w-[180px] rotate-2 border-2 border-ink object-cover shadow-[8px_8px_0_#141414]"
+                  />
+                </div>
+              )}
+            </div>
 
             <div className="mt-10">
               <div className="flex items-baseline justify-between gap-3 border-t-2 border-ink pt-3">
