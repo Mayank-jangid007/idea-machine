@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+::selection {
+  background: #e63a22;
+  color: #f5f1e8;
+}
+
+/* Red marquee band — the strip scrolls forever, content is duplicated
+   in the markup so the -50% loop is seamless. */
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  animation: marquee-scroll 22s linear infinite;
+  will-change: transform;
+}
+
+/* Results entrance — rows fade and rise one after another
+   (each row gets its own animation-delay inline). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise-in {
+  opacity: 0;
+  animation: rise-in 0.55s cubic-bezier(0.22, 0.8, 0.32, 1) forwards;
+}
