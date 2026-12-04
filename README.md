@@ -60,12 +60,16 @@ generating replaces it.
 ## How I built this
 
 - One Next.js app: a single page for the UI and one API route
-  (`app/api/generate`) that talks to Gemini (`gemini-2.5-flash`) with a plain
+  (`app/api/generate`) that talks to Gemini with a plain
   `fetch` call — no SDK, no extra weight.
 - The prompt asks the model to return strict JSON (titles / description /
   hashtags), with `responseMimeType: "application/json"` set, so the UI can
   render each section separately with its own copy button. The response is
   still parsed defensively in case the model wraps it in code fences.
+- The API route tries a small chain of Gemini models (flash-lite first,
+  then the full flash models): a single model can return a temporary 503
+  when it is overloaded, and the chain keeps generation working through
+  those spikes.
 - The demo fallback (`lib/demo.js`) exists so the tool is reviewable and
   testable without a key — it builds topic-aware templates instead of showing
   one canned answer.
