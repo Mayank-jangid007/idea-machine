@@ -53,9 +53,14 @@ the file in `public/images` (keep the name) or edit the URL/keywords in
 `lib/images.js`. No image is ever attached at random: a title only gets a
 themed match or the next pool image in rotation.
 
+The list itself stays clean print — no thumbnails in the rows. On desktop,
+**hovering a title floats its poster next to the cursor** (a tilted,
+hard-shadow print that follows the mouse and switches per row); on touch
+screens, tapping a title expands its poster under the row.
+
 On first load the page shows a labelled sample result set (the three
-poster titles with their images) so the design is visible immediately;
-generating replaces it.
+poster titles) so the design is visible immediately; generating replaces
+it.
 
 ## How I built this
 
