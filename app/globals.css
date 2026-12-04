@@ -21,6 +21,15 @@
 
 /* Results entrance — rows fade and rise one after another
    (each row gets its own animation-delay inline). */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
