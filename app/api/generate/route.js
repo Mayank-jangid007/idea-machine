@@ -31,9 +31,11 @@ Rules:
 - No markdown, no extra keys, no commentary outside the JSON.`;
 }
 
-async function askGemini(input, apiKey) {
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3-flash-preview'];
+
+async function askGeminiOnce(input, apiKey, model) {
   const res = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: 'POST',
       headers: {
@@ -47,7 +49,7 @@ async function askGemini(input, apiKey) {
     }
   );
 
-  if (!res.ok) throw new Error(`Gemini API responded ${res.status}`);
+  if (!res.ok) throw new Error(`Gemini API responded ${res.status} (${model})`);
 
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -65,6 +67,22 @@ async function askGemini(input, apiKey) {
     description: parsed.description.trim(),
     hashtags: parsed.hashtags.map((h) => String(h).replace(/^#/, '').trim()).filter(Boolean).slice(0, 20),
   };
+}
+
+async function askGemini(input, apiKey) {
+  // Try the fast lite model first, then fall back to the full flash models —
+  // a single model can be temporarily overloaded (HTTP 503), and the chain
+  // keeps generation working through those spikes.
+  let lastErr;
+  for (const model of MODELS) {
+    try {
+      return await askGeminiOnce(input, apiKey, model);
+    } catch (err) {
+      lastErr = err;
+      console.error(`Gemini model ${model} failed:`, err.message);
+    }
+  }
+  throw lastErr || new Error('All Gemini models failed');
 }
 
 export async function POST(req) {
